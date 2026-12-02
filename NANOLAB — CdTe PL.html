@@ -1,0 +1,327 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NANOLAB — CdTe PL</title>
+<style>
+:root{--bg:#eef2f4;--pn:#fff;--tx:#17262e;--mu:#5b6b73;--ac:#0e7c86;--ln:#c8d3d8;--wr:#b4540a;--er:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#10191e;--pn:#18252c;--tx:#e6eef1;--mu:#93a6af;--ac:#3cc3cf;--ln:#2c3e47;--wr:#f0a35e;--er:#ff8a80}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--pn);border-bottom:1px solid var(--ln)}
+header b{font-size:16px;margin-right:6px}button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:4px 9px;cursor:pointer}button:hover{border-color:var(--ac)}button:disabled{opacity:.45;cursor:not-allowed}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button.d{border-color:var(--er);color:var(--er)}
+#steps{display:flex;gap:4px;flex-wrap:wrap}.pill{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--ln);color:var(--mu)}.pill.on{border-color:var(--ac);color:var(--ac);font-weight:600}.pill.ok{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{flex:1;display:flex;min-height:0}#left{flex:1;display:flex;flex-direction:column;min-width:0}
+#scene{flex:1;min-height:0;width:100%;background:#dfe8ec}
+#info{padding:6px 10px;background:var(--pn);border-top:1px solid var(--ln);min-height:62px;font-size:13px}
+#msg{font-weight:600}#msg.er{color:var(--er)}#msg.wr{color:var(--wr)}#msg.ok{color:var(--ac)}
+aside{width:430px;max-width:46%;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--ln)}#tabs button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent}#tabs button.on{border-bottom-color:var(--ac);font-weight:600}
+.tp{display:none;padding:10px;overflow:auto;flex:1}.tp.on{display:block}
+.scr{background:#0c1b2a;color:#bfe9ee;border-radius:8px;padding:10px;font-size:13px}.scr label{display:flex;justify-content:space-between;align-items:center;margin:3px 0}.scr select{background:#12293c;color:#fff;border:1px solid #2b5470;border-radius:4px}
+.bar{height:8px;background:#12293c;border-radius:4px;overflow:hidden;margin:3px 0}.bar i{display:block;height:100%;background:#3cc3cf;width:0}
+canvas{width:100%;background:#fff;border:1px solid var(--ln);border-radius:6px;touch-action:none;display:block}
+textarea,input[type=text],input[type=number]{width:100%;background:var(--bg);border:1px solid var(--ln);border-radius:5px;padding:4px 6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:5px 0}table{border-collapse:collapse;font-size:11px;width:100%}td,th{border:1px solid var(--ln);padding:1px}td input{border:0;background:transparent;width:100%;min-width:46px;padding:2px}
+.vial{transition:transform .7s cubic-bezier(.4,0,.2,1);cursor:pointer}.vial.sel .gl{stroke:#e8590c;stroke-width:2.5}
+#lid{transform-origin:573px 200px;transition:transform .8s cubic-bezier(.4,0,.2,1)}#lid.open{transform:rotate(70deg)}
+.hot{cursor:pointer}.hot:hover{filter:brightness(1.08)}
+.beam{stroke-dasharray:6 5}.go .beam{animation:fl .5s linear infinite}@keyframes fl{to{stroke-dashoffset:-11}}
+.trail{animation:tr 1.2s forwards}@keyframes tr{to{opacity:0}}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--pn);color:var(--tx);max-width:560px;width:92%}
+#pr{display:none}
+@media print{body>*:not(#pr){display:none!important}#pr{display:block;color:#000;background:#fff}}
+@media (max-width:820px){main{flex-direction:column}aside{width:100%;max-width:none;height:48%;border-left:0;border-top:1px solid var(--ln)}#info{min-height:48px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><b>NANOLAB</b><div id="steps"></div><span style="flex:1"></span>
+<button data-cam="all" data-i="c_all"></button><button data-cam="inst" data-i="c_inst"></button><button data-cam="pc" data-i="c_pc"></button><button data-cam="smp" data-i="c_smp"></button>
+<select id="mode"><option value="guide" data-i="m1"></option><option value="self" data-i="m2"></option><option value="free" data-i="m3"></option></select>
+<button id="bNew" class="d" data-i="new"></button><button id="bLang">ҚАЗ/РУС</button></header>
+<main><div id="left"><svg id="scene" viewBox="0 0 900 460" preserveAspectRatio="xMidYMid meet"></svg>
+<div id="info"><div id="msg"></div><div id="card"></div></div></div>
+<aside><div id="tabs"></div>
+<div class="tp" id="t_pc"></div><div class="tp" id="t_gr"></div><div class="tp" id="t_jr"></div><div class="tp" id="t_ca"></div><div class="tp" id="t_hp"></div></aside></main>
+<dialog id="dlg"><div id="dbody"></div><div class="row"><button onclick="dlg.close()">OK</button></div></dialog>
+<dialog id="mic"><canvas id="mc" width="520" height="300" style="width:100%"></canvas><div id="mnote" style="font-size:12px;margin:6px 0"></div><div class="row"><button onclick="Micro.close()">OK</button></div></dialog>
+<div id="pr"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],NS='http://www.w3.org/2000/svg';
+/* ===== Localization ===== */
+const T={ru:{c_all:'Лаборатория',c_inst:'Прибор',c_pc:'Компьютер',c_smp:'Образцы',m1:'Учебный',m2:'Самостоятельный',m3:'Свободный',new:'Новый опыт',
+s_ppe:'СИЗ',s_pwr:'Прибор',s_REF:'Фон',s_A:'A',s_B:'B',s_C:'C',s_proc:'Обработка',
+tp:['Компьютер','График','Журнал','Расчёт','Помощник'],
+ppe_n:'Наденьте халат, очки и перчатки (на крючках слева).',put:'Надето',off:'Снято',
+st_off:'ВЫКЛ',st_warm:'ПРОГРЕВ',st_idle:'ГОТОВ',st_scan:'СКАНИРОВАНИЕ',
+e_ppe:'Доступ к образцам закрыт: нет полного комплекта СИЗ (халат, очки, перчатки).',
+e_off:'Прибор выключен: источник и детектор обесточены. Нажмите кнопку питания на корпусе.',
+e_warm:'Прибор прогревается: источник возбуждения и детектор ещё не стабилизировались. Дождитесь индикатора ГОТОВ.',
+e_lid:'Блокировка: крышка измерительного отсека открыта, затвор источника закрыт. Закройте крышку.',
+e_nos:'В держателе нет образца: детектор видит только темновой сигнал. Установите образец.',
+e_pwlid:'Включите прибор раньше, чем работать с кюветным отсеком — крышка блокируется только при питании? Нет: откройте крышку кнопкой на ней.',
+w_bg:'Фоновый спектр не сохранён — коррекция фона будет невозможна. Сначала измерьте контрольный образец.',
+w_cmp:'Параметры отличаются от первого измерения образца: сопоставимость результатов нарушена. Автоматически не исправляется.',
+w_aborted:'Измерение прервано: данные неполные и не могут быть сохранены.',
+w_sat:'Детектор достиг насыщения (65535 отсч.): пик искажён. Уменьшите время интегрирования.',
+w_weak:'Сигнал слишком слабый: в выбранном диапазоне нет полосы либо мало время интегрирования.',
+w_rng:'Максимум полосы, вероятно, вне диапазона сканирования или на его краю. Расширьте диапазон.',
+w_scat:'Начало диапазона близко к длине волны возбуждения: в спектре рассеянное возбуждающее излучение (не люминесценция).',
+w_unsaved:'Предыдущее измерение не сохранено — данные будут потеряны.',
+w_lidscan:'Крышка открыта во время сканирования: сработала блокировка, затвор закрыт, измерение прервано.',
+ok_saved:'Спектр сохранён.',ok_ready:'Прибор готов: источник стабилен, детектор охлаждён.',
+w_hand:'Образец нужно выбрать (нажмите на ампулу), затем указать, куда его поместить.',
+e_open:'Откройте крышку, чтобы установить или извлечь образец.',e_full:'Держатель занят — сначала извлеките образец.',
+inf_ref:'Контрольный образец: используется для регистрации фонового сигнала. Состав не указан в протоколе.',
+inf_s:'Герметичная ампула с нанопластинами CdTe. Размеры не заданы в протоколе: условные dX (боковой), tX (толщина). Содержит кадмий — не вскрывать.',
+micro:'Нанопластина (микро)',therm:'Термометр: ',safe:'Техника безопасности',
+safe_t:'CdTe содержит токсичный кадмий: работайте только с герметичными ампулами, допущенными ответственным специалистом; не вскрывайте их. Измерительный отсек оснащён блокировкой: при открытой крышке источник возбуждения закрыт. Не смотрите в открытый оптический тракт. Работайте в халате, очках и перчатках.',
+cab:'Шкаф для оборудования',pn:'Журнал',cont:'Контейнер',rack:'Подставка',hold:'Держатель',
+cut:'Разрез / Внешний вид',pw:'Питание',lidb:'Крышка',
+p_ex:'Возбуждение, нм',p_s:'Начало, нм',p_e:'Конец, нм',p_st:'Шаг, нм',p_in:'Интегрирование, с',p_sp:'Скорость',mode_t:'УЧЕБНЫЙ РЕЖИМ: параметры — условные, не характеристики реального прибора',
+run:'Пуск',stop:'Стоп',save:'Сохранить спектр',sig:'Сигнал детектора',bgi:'Фон',sample:'Образец',state:'Состояние',
+bgy:'Фон: записан',bgn:'Фон: нет',runs:'Измерения',imp:'Импорт CSV',exp:'Экспорт CSV',prt:'Печать отчёта',
+raw:'Исходный',corr:'Скорректированный (− фон)',norm:'Нормировать',hl:'Линия на уровне курсора',rst:'Сброс вида',pickbg:'Фон для вычитания:',
+cur:'Курсор',gh:'Колесо — масштаб, перетаскивание — сдвиг, клик — курсор.',
+j_fio:'ФИО',j_grp:'Группа',j_date:'Дата',j_goal:'Цель',j_q:'Исследовательский вопрос',j_hyp:'Гипотеза',j_plan:'План',j_cond:'Условия измерения',j_obs:'Наблюдения',j_err:'Источники погрешностей',j_concl:'Научный вывод',
+cols:['Образец','d / L, нм','t, нм','T, °C','Возб., нм','№','λmax, нм','Imax','FWHM, нм','E, эВ','Прим.'],addrow:'Добавить строку',
+locked:'Обработка откроется после сохранения хотя бы одного спектра образца.',calc:'Калькулятор',calch:'Формулы: E = hc/λ; E(эВ) = 1240/λ(нм). Подставляйте значения сами.',
+hp:'Подсказка',hl1:'Намёк',hl2:'Вопрос',hl3:'Элемент',hpn:'Помощник не выполняет эксперимент и не даёт ответов. Нажмите «Подсказка» — уровни 1→3 уточняются.',
+newq:'Начать новый эксперимент? Данные будут удалены.',gr:'Группа',
+h1:{ppe:'Сначала подготовьтесь к работе с материалом, содержащим кадмий.',pw:'Оборудование должно быть запитано до измерения.',wait:'Приборам нужно время, чтобы стабилизироваться.',lid:'Образец нельзя поместить в закрытый отсек.',place:'Подберите нужный образец для следующего измерения.',remove:'В держателе другой образец.',close:'Оптический тракт должен быть закрыт перед измерением.',run:'Проверьте параметры и запустите сканирование.',save:'Результат измерения ещё не зафиксирован.',proc:'Все спектры получены: переходите к анализу и журналу.'},
+h2:{ppe:'Какие средства защиты обязательны при работе с CdTe?',pw:'Что произойдёт с детектором, если прибор выключен?',wait:'По какому индикатору понять, что прибор готов?',lid:'Что мешает установить образец сейчас?',place:'Какой образец по протоколу следующий и какой сигнал нужен для коррекции?',remove:'Что нужно сделать с текущим образцом перед заменой?',close:'Почему при открытой крышке запуск блокируется?',run:'Одинаковы ли условия возбуждения с прошлыми измерениями?',save:'Что потеряется, если сменить образец сейчас?',proc:'Как определить максимум и FWHM с помощью курсора графика?'},
+h3:{ppe:'Крючки со СИЗ (слева вверху)',pw:'Кнопка питания на корпусе прибора',wait:'Индикатор и дисплей прибора',lid:'Крышка измерительного отсека',place:'Ампулы на подставке / контейнер, затем держатель',remove:'Держатель образца → подставка',close:'Крышка измерительного отсека',run:'Панель «Компьютер» → Пуск',save:'Панель «Компьютер» → Сохранить',proc:'Вкладки «График», «Журнал», «Расчёт»'},
+micro_n:'Научная визуализация (не изображение прибора). Размеры условные. Квантовое ограничение в нанопластинах определяется в первую очередь толщиной t; боковой размер, поверхностные дефекты и среда тоже влияют на спектр — вывод должен опираться на измерения.',
+abs:'1. Поглощение фотона hν ≥ Eg',eh:'2. Пара электрон–дырка',rel:'3. Релаксация к краям зон',rec:'4. Излучательная рекомбинация',emi:'5. Испускание фотона PL'},
+kk:{c_all:'Зертхана',c_inst:'Құрал',c_pc:'Компьютер',c_smp:'Үлгілер',m1:'Оқу',m2:'Дербес',m3:'Еркін зерттеу',new:'Жаңа тәжірибе',
+s_ppe:'ЖҚҚ',s_pwr:'Құрал',s_REF:'Фон',s_proc:'Өңдеу',tp:['Компьютер','График','Журнал','Есептеу','Көмекші'],
+ppe_n:'Халат, көзілдірік және қолғап киіңіз (сол жақта).',put:'Киілді',off:'Шешілді',st_off:'ӨШІРУЛІ',st_warm:'ҚЫЗДЫРУ',st_idle:'ДАЙЫН',st_scan:'СКАНЕРЛЕУ',
+e_ppe:'Үлгілерге қолжетімділік жабық: толық ЖҚҚ жиынтығы жоқ (халат, көзілдірік, қолғап).',e_off:'Құрал өшірулі: көз бен детектор қуатсыз. Корпустағы қуат түймесін басыңыз.',e_warm:'Құрал қызып жатыр: қоздыру көзі мен детектор әлі тұрақталмады. ДАЙЫН индикаторын күтіңіз.',
+e_lid:'Блоктау: өлшеу бөлімінің қақпағы ашық, көз затворы жабық. Қақпақты жабыңыз.',e_nos:'Ұстағышта үлгі жоқ: детектор тек қараңғы сигналды көреді.',
+w_bg:'Фон спектрі сақталмаған — фонды түзету мүмкін болмайды. Алдымен бақылау үлгісін өлшеңіз.',w_cmp:'Параметрлер бірінші өлшеуден өзгеше: нәтижелердің салыстырмалылығы бұзылды.',
+w_aborted:'Өлшеу үзілді: деректер толық емес, сақталмайды.',w_sat:'Детектор қанығуға жетті (65535): шың бұрмаланды. Интегралдау уақытын азайтыңыз.',w_weak:'Сигнал тым әлсіз: диапазонда жолақ жоқ немесе уақыт аз.',
+w_rng:'Жолақ максимумы диапазоннан тыс немесе шетінде болуы мүмкін. Диапазонды кеңейтіңіз.',w_scat:'Диапазон басы қоздыру толқын ұзындығына жақын: шашыраған сәуле бар.',w_unsaved:'Алдыңғы өлшеу сақталмаған — деректер жоғалады.',
+w_lidscan:'Сканерлеу кезінде қақпақ ашылды: блоктау іске қосылды, өлшеу үзілді.',ok_saved:'Спектр сақталды.',ok_ready:'Құрал дайын.',w_hand:'Үлгіні таңдаңыз (ампуланы басыңыз), содан кейін орнын көрсетіңіз.',
+e_open:'Үлгіні орнату немесе алу үшін қақпақты ашыңыз.',e_full:'Ұстағыш бос емес — алдымен үлгіні алыңыз.',inf_ref:'Бақылау үлгісі: фон сигналын тіркеуге арналған.',
+inf_s:'CdTe нанопластиналары бар саңылаусыз ампула. Өлшемдері хаттамада жоқ: шартты dX, tX. Кадмий бар — ашпаңыз.',micro:'Нанопластина (микро)',therm:'Термометр: ',safe:'Қауіпсіздік',
+safe_t:'CdTe құрамында улы кадмий бар: тек жауапты маман рұқсат берген саңылаусыз ампулалармен жұмыс істеңіз; ашпаңыз. Қақпақ ашық болса, қоздыру көзі жабылады. Ашық оптикалық жолға қарамаңыз. Халат, көзілдірік, қолғап киіңіз.',
+cab:'Жабдық шкафы',pn:'Журнал',cont:'Контейнер',rack:'Тірек',hold:'Ұстағыш',cut:'Тілік / Сыртқы көрініс',pw:'Қуат',lidb:'Қақпақ',
+p_ex:'Қоздыру, нм',p_s:'Басы, нм',p_e:'Соңы, нм',p_st:'Қадам, нм',p_in:'Интегралдау, с',mode_t:'ОҚУ РЕЖИМІ: параметрлер шартты',run:'Бастау',stop:'Тоқтату',save:'Спектрді сақтау',sig:'Детектор сигналы',sample:'Үлгі',state:'Күйі',bgy:'Фон: жазылған',bgn:'Фон: жоқ',runs:'Өлшеулер',imp:'CSV импорт',exp:'CSV экспорт',prt:'Есепті басып шығару',
+raw:'Бастапқы',corr:'Түзетілген (− фон)',norm:'Нормалау',hl:'Курсор деңгейіндегі сызық',rst:'Көріністі тастау',pickbg:'Алынатын фон:',cur:'Курсор',gh:'Дөңгелек — масштаб, сүйреу — жылжыту, шерту — курсор.',
+j_fio:'ТАӘ',j_grp:'Топ',j_date:'Күні',j_goal:'Мақсаты',j_q:'Зерттеу сұрағы',j_hyp:'Гипотеза',j_plan:'Жоспар',j_cond:'Өлшеу шарттары',j_obs:'Бақылаулар',j_err:'Қателік көздері',j_concl:'Ғылыми қорытынды',
+cols:['Үлгі','d / L, нм','t, нм','T, °C','Қозд., нм','№','λmax, нм','Imax','FWHM, нм','E, эВ','Ескерту'],addrow:'Жол қосу',locked:'Өңдеу кемінде бір үлгі спектрі сақталғаннан кейін ашылады.',
+calc:'Калькулятор',calch:'Формулалар: E = hc/λ; E(эВ) = 1240/λ(нм). Мәндерді өзіңіз қойыңыз.',hp:'Кеңес',hl1:'Меңзеу',hl2:'Сұрақ',hl3:'Элемент',hpn:'Көмекші тәжірибені орындамайды және жауап бермейді.',newq:'Жаңа тәжірибе бастау керек пе? Деректер өшеді.',
+micro_n:'Ғылыми визуализация (құрал суреті емес). Өлшемдер шартты. Нанопластинадағы кванттық шектеу ең алдымен t қалыңдығымен анықталады; бүйір өлшем, беттік ақаулар да әсер етеді.',
+abs:'1. Фотонды жұту',eh:'2. Электрон–кемтік жұбы',rel:'3. Релаксация',rec:'4. Сәулелі рекомбинация',emi:'5. PL фотонын шығару'}};
+const L={t:k=>(T[S.lang][k]??T.ru[k]??k),apply(){$$('[data-i]').forEach(e=>e.textContent=L.t(e.dataset.i));$('#tabs').querySelectorAll('button').forEach((b,i)=>b.textContent=L.t('tp')[i]);UI.build()}};
+/* ===== Storage ===== */
+const Store={k:'nanolab_v1',load(){try{return JSON.parse(localStorage.getItem(this.k))}catch(e){return null}},save(){try{localStorage.setItem(this.k,JSON.stringify(S))}catch(e){}},clear(){try{localStorage.removeItem(this.k)}catch(e){}}};
+const fresh=()=>({lang:'ru',mode:'guide',ppe:{coat:0,gl:0,gv:0},st:'off',lid:0,loc:{REF:'rack',A:'rack',B:'rack',C:'rack'},sel:null,
+p:{ex:400,s:450,e:800,st:2,in:1},runs:[],uid:0,vis:{},bg:null,corr:0,norm:0,hl:0,tr:0,tab:'t_pc',J:{},rows:[],hint:0,proc:0,view:null});
+let S=Store.load()||fresh(),cur=null,tm=null,bootT=null,gcur=null;
+if(S.st==='scanning')S.st='idle';
+/* ===== Optical simulation & spectrum generator ===== */
+const Opt={Sat:65535,M:{A:[600,40,36000],B:[650,46,28000],C:[690,52,20000]},
+rnd(){let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)},
+newRun(smp,p){const m=this.M[smp]||[0,1,0];return{l0:m[0]+this.rnd()*.8,w:m[1]*(1+this.rnd()*.01),a:m[2]*(1+this.rnd()*.03),f:p.ex>=450?.7:1}},
+point(r,l,p){let v=120+.12*(l-400);if(r.a){v+=r.a*r.f*Math.exp(-4*Math.LN2*((l-r.l0)/r.w)**2)}
+ if(p.s<=p.ex+15)v+=30000*Math.exp(-(((l-p.ex)/5)**2));v*=p.in;v+=this.rnd()*(Math.sqrt(Math.max(v,1))*.9+15);const raw=Math.max(0,v);return Math.min(raw,this.Sat)},
+col(l){return l<580?'#f2c230':l<620?'#f08c00':l<660?'#e8590c':'#c92a2a'},micro:null};
+const exCol=()=>S.p.ex<380?'#7048e8':S.p.ex<420?'#4263eb':'#1c7ed6';
+/* ===== Safety ===== */
+const Safe={ppeOk:()=>S.ppe.coat&&S.ppe.gl&&S.ppe.gv,beamOpen:()=>S.st==='scanning'&&!S.lid};
+/* ===== Sample manager ===== */
+const holderS=()=>Object.keys(S.loc).find(k=>S.loc[k]==='holder')||null;
+const POS={rack:{REF:[70,335],A:[110,335],B:[150,335],C:[190,335]},box:{REF:[250,334],A:[262,334],B:[274,334],C:[286,334]},holder:[515,226]};
+const Smp={pos(k){const l=S.loc[k];return l==='holder'?POS.holder:POS[l][k]},
+ pick(k){if(!Safe.ppeOk())return Msg.say('e_ppe','er');S.sel=S.sel===k?null:k;Msg.say('','');Scene.render()},
+ to(dst){const k=S.sel;if(!k)return Msg.say('w_hand','wr');
+  if(!Safe.ppeOk())return Msg.say('e_ppe','er');
+  if(dst==='holder'){if(!S.lid)return Msg.say('e_open','wr');if(holderS()&&holderS()!==k)return Msg.say('e_full','wr');if(S.loc[k]==='holder')return}
+  else if(S.loc[k]==='holder'&&!S.lid)return Msg.say('e_open','wr');
+  if(S.st==='scanning')return;
+  const a=Smp.pos(k);S.loc[k]=dst;const b=Smp.pos(k);Scene.trail(a,b);S.sel=null;Store.save();Scene.render()}};
+/* ===== Messages ===== */
+const Msg={say(k,c){const m=$('#msg');m.className=c||'';m.textContent=k?L.t(k):''},raw(t,c){const m=$('#msg');m.className=c;m.textContent=t}};
+/* ===== State machine / instrument controller ===== */
+const Inst={power(){if(S.st==='scanning')return;if(S.st==='off'){S.st='warm';Msg.raw(L.t('st_warm'),'wr');clearTimeout(bootT);bootT=setTimeout(()=>{if(S.st==='warm'){S.st='idle';Msg.say('ok_ready','ok');Store.save();UI.render()}},4500)}else{clearTimeout(bootT);S.st='off'}Store.save();UI.render()},
+ lidT(){if(S.st==='scanning'){Meas.abort('w_lidscan');}S.lid=S.lid?0:1;Store.save();UI.render()}};
+/* ===== Measurement controller ===== */
+const savedRun=(s)=>S.runs.find(r=>r.s===s&&r.saved);
+const Meas={start(){const h=holderS(),p=S.p;
+ if(S.st==='off')return Msg.say('e_off','er');if(S.st==='warm')return Msg.say('e_warm','er');
+ if(S.lid)return Msg.say('e_lid','er');if(!h)return Msg.say('e_nos','er');
+ if(cur&&!cur.saved)Msg.say('w_unsaved','wr');
+ if(h!=='REF'&&!S.runs.some(r=>r.s==='REF'&&r.saved))Msg.say('w_bg','wr');
+ const n=S.runs.filter(r=>r.s===h).length+1;const first=S.runs.find(r=>r.s===h);
+ const run={id:++S.uid,s:h,n,p:{...p},pts:[],saved:0,ab:0,cmp:1,T:S.tr?22.4:22.4};
+ const ref=S.runs.find(r=>r.s!=='REF'&&r.s!=='IMP'&&!r.imp);if(ref&&JSON.stringify([ref.p.ex,ref.p.s,ref.p.e,ref.p.st,ref.p.in])!==JSON.stringify([p.ex,p.s,p.e,p.st,p.in])&&h!=='REF'){run.cmp=0;Msg.say('w_cmp','wr')}
+ run.o=Opt.newRun(h,p);run.l=p.s;S.runs.push(run);cur=run;S.vis[run.id]=1;S.st='scanning';
+ if(p.s<=p.ex+15)Msg.say('w_scat','wr');
+ clearInterval(tm);tm=setInterval(()=>Meas.tick(),45);Store.save();UI.render()},
+ tick(){const r=cur;if(!r)return;if(S.lid)return Meas.abort('w_lidscan');for(let i=0;i<6&&r.l<=r.p.e;i++){r.pts.push([r.l,Opt.point(r.o,r.l,r.p)]);r.l+=r.p.st}
+  if(r.l>r.p.e)Meas.finish();Graph.draw();UI.prog()},
+ finish(){clearInterval(tm);const r=cur;S.st='idle';let mx=0,mi=0;r.pts.forEach((q,i)=>{if(q[1]>mx){mx=q[1];mi=i}});
+  if(r.s!=='REF'){if(mx>=Opt.Sat)Msg.say('w_sat','er');else if(mx<2500)Msg.say('w_weak','wr');else if(mi<3||mi>r.pts.length-4)Msg.say('w_rng','wr');else Msg.raw(L.t('ok_ready'),'ok')}
+  Store.save();UI.render()},
+ abort(k){clearInterval(tm);if(cur){cur.ab=1}S.st='idle';Msg.say(k||'w_aborted','er');Store.save();UI.render()},
+ save(){const r=cur;if(!r||S.st==='scanning'||r.saved)return;if(r.ab)return Msg.say('w_aborted','er');r.saved=1;if(r.s==='REF')S.bg=r.id;Msg.say('ok_saved','ok');Store.save();UI.render()}};
+/* ===== Graph renderer ===== */
+const COL={REF:'#6c757d',A:'#d9480f',B:'#9c36b5',C:'#0b7285',IMP:'#5f3dc4'};
+const Graph={sets(){const bg=S.runs.find(r=>r.id===+S.bgSel)||S.runs.find(r=>r.id===S.bg);
+ return S.runs.filter(r=>S.vis[r.id]&&(r.saved||r===cur)).filter(r=>!(S.corr&&r.s==='REF')).map(r=>{let pts=r.pts;
+  if(S.corr&&bg&&r!==bg)pts=pts.map(q=>[q[0],q[1]-Graph.at(bg.pts,q[0])]);
+  if(S.norm){const m=Math.max(1,...pts.map(q=>q[1]));pts=pts.map(q=>[q[0],q[1]/m])}return{r,pts}})},
+ at(p,x){if(!p.length)return 0;if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(p[i][0]>=x){const a=p[i-1],b=p[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]||1)}return p[p.length-1][1]},
+ box(ds){if(S.view)return S.view;let a=1e9,b=-1e9,c=0,d=1;ds.forEach(s=>s.pts.forEach(q=>{a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1])}));if(a>b){a=S.p.s;b=S.p.e;c=0;d=1}if(S.norm){c=Math.min(c,0);d=1.05}else d=d*1.08;return{x0:a,x1:b,y0:Math.min(0,c),y1:d||1}},
+ draw(){const cv=$('#gc');if(!cv)return;const w=cv.width=cv.clientWidth*2,h=cv.height=cv.clientHeight*2,g=cv.getContext('2d');g.scale(2,2);const W=w/2,H=h/2;
+  const ds=Graph.sets(),v=Graph.box(ds);Graph.v=v;const m={l:46,r:8,t:8,b:30};const X=x=>m.l+(x-v.x0)/(v.x1-v.x0)*(W-m.l-m.r),Y=y=>H-m.b-(y-v.y0)/(v.y1-v.y0)*(H-m.t-m.b);Graph.X=X;Graph.Y=Y;Graph.m=m;
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.strokeStyle='#cfd8dc';g.fillStyle='#333';g.font='10px sans-serif';g.lineWidth=1;
+  const nt=(a,b,n)=>{const s=(b-a)/n,e=Math.pow(10,Math.floor(Math.log10(s))),f=s/e,st=(f<1.5?1:f<3?2:f<7?5:10)*e,o=[];for(let t=Math.ceil(a/st)*st;t<=b+1e-9;t+=st)o.push(t);return o};
+  nt(v.x0,v.x1,8).forEach(t=>{g.beginPath();g.moveTo(X(t),m.t);g.lineTo(X(t),H-m.b);g.stroke();g.fillText(+t.toFixed(2),X(t)-9,H-m.b+12)});
+  nt(v.y0,v.y1,6).forEach(t=>{g.beginPath();g.moveTo(m.l,Y(t));g.lineTo(W-m.r,Y(t));g.stroke();g.fillText(S.norm?t.toFixed(2):Math.round(t),2,Y(t)+3)});
+  g.fillText('λ, нм',W/2,H-3);g.save();g.translate(10,H/2+20);g.rotate(-Math.PI/2);g.fillText(S.norm?'I (норм.)':'I, отсч. / counts',0,0);g.restore();
+  g.save();g.beginPath();g.rect(m.l,m.t,W-m.l-m.r,H-m.t-m.b);g.clip();
+  ds.forEach(s=>{g.strokeStyle=COL[s.r.s]||COL.IMP;g.lineWidth=1.5;g.beginPath();s.pts.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.stroke()});
+  if(gcur){if(S.hl){g.strokeStyle='#e03131';g.setLineDash([4,3]);g.beginPath();g.moveTo(m.l,Y(gcur.y));g.lineTo(W-m.r,Y(gcur.y));g.stroke();g.setLineDash([])}
+   g.strokeStyle='#555';g.beginPath();g.moveTo(X(gcur.x),m.t);g.lineTo(X(gcur.x),H-m.b);g.stroke();g.fillStyle='#e03131';g.beginPath();g.arc(X(gcur.x),Y(gcur.y),3,0,7);g.fill()}
+  g.restore();
+  const ro=$('#gro');if(ro)ro.textContent=gcur?L.t('cur')+': λ = '+gcur.x.toFixed(1)+' нм;  I = '+(S.norm?gcur.y.toFixed(3):gcur.y.toFixed(0)):L.t('cur')+': —';
+  const lg=$('#glg');if(lg)lg.innerHTML=ds.map(s=>'<span style="color:'+(COL[s.r.s]||COL.IMP)+'">■ '+s.r.s+'#'+s.r.n+'</span>').join(' ')},
+ pick(e){const cv=$('#gc'),b=cv.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top,v=Graph.v;if(!v)return;const x=v.x0+(px-Graph.m.l)/(b.width-Graph.m.l-Graph.m.r)*(v.x1-v.x0);
+  const ds=Graph.sets();let y=v.y0+(b.height-Graph.m.b-py)/(b.height-Graph.m.t-Graph.m.b)*(v.y1-v.y0);
+  if(ds.length){const s=ds[ds.length-1],q=s.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a,s.pts[0]||[x,y]);gcur={x:q[0],y:S.hl?y:q[1]}}else gcur={x,y};Graph.draw()},
+ init(){const cv=$('#gc');let dr=null,mv=0;
+  cv.addEventListener('pointerdown',e=>{dr={x:e.clientX,v:{...Graph.v}};mv=0;cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x;if(Math.abs(dx)>4)mv=1;if(mv){const k=(dr.v.x1-dr.v.x0)/cv.clientWidth;S.view={...dr.v,x0:dr.v.x0-dx*k,x1:dr.v.x1-dx*k};Graph.draw()}});
+  cv.addEventListener('pointerup',e=>{if(!mv)Graph.pick(e);dr=null});
+  cv.addEventListener('wheel',e=>{e.preventDefault();const v=Graph.v,b=cv.getBoundingClientRect(),c=v.x0+(e.clientX-b.left-Graph.m.l)/(b.width-Graph.m.l-Graph.m.r)*(v.x1-v.x0),f=e.deltaY<0?.8:1.25;S.view={x0:c-(c-v.x0)*f,x1:c+(v.x1-c)*f,y0:v.y0,y1:v.y1};Graph.draw()},{passive:false})}};
+/* ===== Lab scene ===== */
+const Scene={cam:{all:[0,0,900,460],inst:[300,150,380,230],pc:[650,120,250,230],smp:[20,250,330,150]},cv:[0,0,900,460],
+ build(){const vi=k=>'<g class="vial" id="v_'+k+'"><rect class="gl" x="-9" y="-46" width="18" height="46" rx="5" fill="#cfe9f0" fill-opacity=".55" stroke="#4a6a75" stroke-width="1.5"/><rect x="-9" y="-46" width="18" height="9" rx="3" fill="#2b3a42"/><rect x="-7.5" y="-20" width="15" height="18" rx="3" fill="'+(k==='REF'?'#dcecf2':'#f4c27a')+'" opacity=".9"/><rect x="-7" y="-33" width="14" height="12" fill="#fff" stroke="#9aa"/><text y="-23" text-anchor="middle" font-size="'+(k==='REF'?5.5:9)+'" font-weight="700" fill="#17262e">'+(k==='REF'?'REF':k)+'</text></g>';
+ $('#scene').innerHTML=`<defs><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset="1" stop-color="#c9d3d9"/></linearGradient><linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2d3b3"/><stop offset="1" stop-color="#c7b48d"/></linearGradient><linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf1f4"/><stop offset="1" stop-color="#d4e0e6"/></linearGradient><filter id="sh"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity=".28"/></filter></defs>
+<rect width="900" height="330" fill="url(#gW)"/><rect y="330" width="900" height="130" fill="url(#gT)"/><rect y="326" width="900" height="8" fill="#a99567"/>
+<g class="hot" id="cab"><rect x="20" y="24" width="275" height="125" rx="3" fill="#f7f9fa" stroke="#8fa0a8" filter="url(#sh)"/><line x1="157" y1="24" x2="157" y2="149" stroke="#8fa0a8"/><rect x="146" y="80" width="5" height="22" rx="2" fill="#6d7d85"/><rect x="163" y="80" width="5" height="22" rx="2" fill="#6d7d85"/><text id="tCab" x="157" y="44" text-anchor="middle" font-size="11" fill="#43555e"></text></g>
+<g class="hot" id="plac"><rect x="320" y="30" width="112" height="108" rx="4" fill="#ffd43b" stroke="#222" stroke-width="2"/><path d="M376 42 L408 94 H344 Z" fill="none" stroke="#111" stroke-width="3"/><text x="376" y="86" text-anchor="middle" font-size="26" font-weight="700">!</text><text x="376" y="110" text-anchor="middle" font-size="10" font-weight="700">Cd · CdTe</text><text id="tPlac" x="376" y="126" text-anchor="middle" font-size="9"></text></g>
+<g class="hot" id="th"><rect x="470" y="40" width="14" height="86" rx="7" fill="#fff" stroke="#667"/><rect id="thf" x="475" y="62" width="4" height="58" fill="#d9480f"/><circle cx="477" cy="128" r="9" fill="#d9480f"/><text id="thT" x="492" y="70" font-size="11" fill="#17262e"></text></g>
+<g class="hot" id="ppe_coat"><path d="M50 178 L70 168 L90 168 L110 178 L122 260 L108 262 L106 232 L106 306 L56 306 L56 232 L54 262 L38 260Z" fill="#fff" stroke="#8fa0a8" stroke-width="2"/><line x1="80" y1="168" x2="80" y2="306" stroke="#b9c6cc"/></g><text x="80" y="322" font-size="10" text-anchor="middle" fill="#43555e" id="tC1"></text>
+<g class="hot" id="ppe_gl"><circle cx="150" cy="238" r="14" fill="#cdeef2" fill-opacity=".6" stroke="#2b3a42" stroke-width="3"/><circle cx="184" cy="238" r="14" fill="#cdeef2" fill-opacity=".6" stroke="#2b3a42" stroke-width="3"/><path d="M164 236 q3-5 6 0" stroke="#2b3a42" stroke-width="3" fill="none"/></g>
+<g class="hot" id="ppe_gv"><path d="M212 270 v-22 q0-6 5-6 t5 6 v-8 q0-6 5-6 t5 6 v22 q0 18-12 20z" fill="#7cc4e8" stroke="#2b6e92" stroke-width="2"/><path d="M250 270 v-22 q0-6 5-6 t5 6 v-8 q0-6 5-6 t5 6 v22 q0 18-12 20z" fill="#7cc4e8" stroke="#2b6e92" stroke-width="2"/></g>
+<ellipse cx="485" cy="338" rx="175" ry="10" fill="#000" opacity=".15"/>
+<path id="cable" d="M640 300 C670 300 670 288 700 288" stroke="#37474f" stroke-width="3" fill="none"/>
+<rect x="330" y="225" width="310" height="106" rx="9" fill="url(#gB)" stroke="#8b9aa2" filter="url(#sh)"/><path d="M342 205 H628 L640 226 H330Z" fill="#f4f7f8" stroke="#8b9aa2"/>
+<rect x="462" y="205" width="108" height="21" fill="#1e2b33"/><rect x="503" y="216" width="24" height="9" rx="2" fill="#aab6bc"/><circle cx="515" cy="214" r="4" fill="#667b85"/>
+<g id="front"><rect x="355" y="242" width="100" height="36" rx="4" fill="#0c1b2a" stroke="#556"/><text id="lcd" x="405" y="265" text-anchor="middle" font-size="14" font-family="monospace" fill="#5ee6ee"></text><text x="355" y="296" font-size="9" fill="#44565e" font-weight="700">SPECTROFLUOROMETER</text><text x="355" y="308" font-size="8" fill="#6a7b83">Excitation 90° emission · generic model</text>
+<g class="hot" id="pwr"><circle cx="600" cy="252" r="12" fill="#e9eef0" stroke="#7a8b93" stroke-width="2"/><path d="M600 245 v7 M594.5 248 a7 7 0 1 0 11 0" stroke="#17262e" stroke-width="1.8" fill="none"/></g>
+<circle id="lRdy" cx="562" cy="252" r="5" fill="#9aa"/><circle id="lLid" cx="562" cy="270" r="5" fill="#9aa"/><text x="570" y="255" font-size="8" fill="#44565e">RDY</text><text x="570" y="273" font-size="8" fill="#44565e">LID</text>
+<rect x="492" y="300" width="68" height="14" rx="3" fill="#dfe6e9" stroke="#8b9aa2"/><circle cx="505" cy="307" r="3" fill="#333"/><circle cx="520" cy="307" r="3" fill="#333"/><rect x="535" y="304" width="18" height="6" fill="#333"/><text id="tPw" x="600" y="283" text-anchor="middle" font-size="8" fill="#44565e"></text></g>
+<g id="cut" style="display:none"><rect x="336" y="232" width="298" height="94" rx="5" fill="#13222c"/>
+<rect x="344" y="256" width="32" height="26" rx="3" fill="#6d4c41"/><circle cx="360" cy="269" r="7" fill="#ffe08a"/><text x="360" y="298" text-anchor="middle" font-size="8" fill="#9fb4bc" id="cLamp"></text>
+<rect x="398" y="252" width="40" height="34" rx="3" fill="#2f4b5c" stroke="#7aa"/><path d="M404 280 q14-24 28-20" stroke="#9cc" fill="none"/><text x="418" y="298" text-anchor="middle" font-size="8" fill="#9fb4bc" id="cMx"></text>
+<ellipse cx="462" cy="269" rx="3" ry="12" fill="#8fd" opacity=".6"/><text x="470" y="244" font-size="8" fill="#9fb4bc" id="cSm"></text>
+<rect x="500" y="250" width="26" height="40" rx="3" fill="none" stroke="#7aa" stroke-dasharray="3 2"/>
+<g id="cutV" style="display:none"><rect x="508" y="256" width="10" height="30" rx="3" fill="#cfe9f0" opacity=".7"/><rect x="509" y="268" width="8" height="16" fill="#f4c27a"/></g>
+<rect x="498" y="302" width="34" height="20" rx="3" fill="#2f4b5c" stroke="#7aa"/><text x="515" y="332" text-anchor="middle" font-size="8" fill="#9fb4bc" id="cMe"></text>
+<rect x="580" y="298" width="30" height="26" rx="3" fill="#3b3b52" stroke="#99b"/><text x="595" y="334" text-anchor="middle" font-size="8" fill="#9fb4bc" id="cDet"></text>
+<g id="beams"><line class="beam" id="bEx" x1="378" y1="269" x2="396" y2="269" stroke-width="3"/><line class="beam" id="bEx2" x1="440" y1="269" x2="512" y2="269" stroke-width="3"/>
+<line class="beam" id="bEm" x1="515" y1="272" x2="515" y2="300" stroke-width="3"/><line class="beam" id="bEm2" x1="533" y1="312" x2="580" y2="312" stroke-width="3"/></g>
+<path d="M610 311 L640 311 L640 300" stroke="#5ee6ee" fill="none" stroke-dasharray="2 2"/></g>
+<g id="lid"><rect x="455" y="196" width="118" height="27" rx="4" fill="url(#gB)" stroke="#8b9aa2"/><rect x="468" y="201" width="78" height="14" rx="3" fill="#b3541e" opacity=".75"/><rect x="458" y="206" width="6" height="12" rx="2" fill="#667b85"/><circle cx="573" cy="203" r="3" fill="#667b85"/><rect class="hot" id="lidHit" x="455" y="196" width="118" height="27" fill="transparent"/></g>
+
+<g id="holdT" class="hot"><rect x="462" y="190" width="108" height="40" fill="transparent"/></g>
+<rect x="696" y="148" width="168" height="140" rx="8" fill="#e6ebee" stroke="#8b9aa2" filter="url(#sh)"/><rect x="704" y="156" width="152" height="124" rx="3" fill="#0c1b2a" class="hot" id="mon"/>
+<text x="712" y="176" font-size="10" fill="#8fe3ea" font-family="monospace" id="mT1"></text><text x="712" y="192" font-size="10" fill="#8fe3ea" font-family="monospace" id="mT2"></text><polyline id="mPl" points="" fill="none" stroke="#f08c00" stroke-width="1.5"/><rect x="712" y="262" width="136" height="6" fill="#12293c"/><rect id="mBar" x="712" y="262" width="0" height="6" fill="#3cc3cf"/>
+<polygon points="770,288 790,288 796,306 764,306" fill="#b8c2c7"/><rect x="750" y="306" width="60" height="5" rx="2" fill="#98a4aa"/>
+<rect x="708" y="338" width="130" height="18" rx="3" fill="#dde3e6" stroke="#8b9aa2"/><g stroke="#9aa6ac">${[...Array(12)].map((_,i)=>`<line x1="${716+i*10}" y1="342" x2="${716+i*10}" y2="352"/>`).join('')}</g><ellipse cx="866" cy="346" rx="9" ry="12" fill="#dde3e6" stroke="#8b9aa2"/>
+<text x="782" y="140" text-anchor="middle" font-size="10" fill="#43555e" id="tPc"></text>
+<g class="hot" id="jr"><polygon points="334,352 430,352 440,392 322,392" fill="#f6f2e4" stroke="#8b7d55"/><line x1="330" y1="366" x2="432" y2="366" stroke="#bbb"/><line x1="327" y1="378" x2="436" y2="378" stroke="#bbb"/><rect x="378" y="352" width="4" height="40" fill="#8b7d55"/></g><text x="382" y="408" text-anchor="middle" font-size="10" fill="#43555e" id="tJr"></text>
+<rect x="38" y="332" width="222" height="9" rx="2" fill="#7f8f97"/><g class="hot" id="rack"><rect x="30" y="296" width="230" height="52" fill="transparent"/></g><text x="145" y="360" text-anchor="middle" font-size="10" fill="#43555e" id="tRk"></text>
+<g class="hot" id="box"><path d="M232 318 h74 l-4 24 h-66z" fill="#56666e" stroke="#2c3a41"/><rect x="230" y="312" width="78" height="7" rx="2" fill="#6d7d85"/><text x="269" y="336" text-anchor="middle" font-size="7" fill="#fff" opacity="0"> </text></g><text x="269" y="360" text-anchor="middle" font-size="10" fill="#43555e" id="tBx"></text>
+<g id="trails"></g>${['REF','A','B','C'].map(vi).join('')}`;
+ const sv=$('#scene');const on=(id,f)=>$('#'+id).addEventListener('click',f);
+ ['coat','gl','gv'].forEach(k=>on('ppe_'+k,()=>{S.ppe[k]=S.ppe[k]?0:1;Msg.raw(S.ppe[k]?L.t('put'):L.t('off'),'ok');Store.save();UI.render()}));
+ on('pwr',Inst.power);on('lidHit',Inst.lidT);on('mon',()=>{UI.tab('t_pc');Scene.go('pc')});on('jr',()=>UI.tab('t_jr'));
+ on('plac',()=>{$('#dbody').innerHTML='<h3>'+L.t('safe')+'</h3><p>'+L.t('safe_t')+'</p>';dlg.showModal()});
+ on('th',()=>{S.tr=1;Msg.raw(L.t('therm')+'22.4 °C','ok');UI.render()});
+ on('holdT',()=>Smp.to('holder'));on('rack',()=>Smp.to('rack'));on('box',()=>Smp.to('box'));on('cab',()=>{Msg.raw(L.t('cab'),'')});
+ ['REF','A','B','C'].forEach(k=>$('#v_'+k).addEventListener('click',e=>{e.stopPropagation();Smp.pick(k);Smp.info(k)}))},
+ trail(a,b){const p=document.createElementNS(NS,'path');p.setAttribute('d','M'+a[0]+' '+(a[1]-20)+' Q'+((a[0]+b[0])/2)+' '+(Math.min(a[1],b[1])-90)+' '+b[0]+' '+(b[1]-20));p.setAttribute('stroke','#e8590c');p.setAttribute('fill','none');p.setAttribute('stroke-dasharray','4 4');p.setAttribute('stroke-width','2');p.classList.add('trail');$('#trails').appendChild(p);setTimeout(()=>p.remove(),1300)},
+ go(k){const a=[...Scene.cv],b=Scene.cam[k];let t=0;const f=()=>{t+=.07;const e=t>=1?1:1-Math.pow(1-t,3);Scene.cv=a.map((v,i)=>v+(b[i]-v)*e);$('#scene').setAttribute('viewBox',Scene.cv.join(' '));if(t<1)requestAnimationFrame(f)};f()},
+ render(){const st=S.st,on=st!=='off';
+  ['REF','A','B','C'].forEach(k=>{const p=Smp.pos(k),el=$('#v_'+k);el.style.transform='translate('+p[0]+'px,'+p[1]+'px)';el.classList.toggle('sel',S.sel===k);el.style.opacity=(S.loc[k]==='holder'&&!S.lid)?0:1});
+  ['coat','gl','gv'].forEach(k=>{$('#ppe_'+k).style.filter=S.ppe[k]?'opacity(.28)':'none'});
+  $('#lid').classList.toggle('open',!!S.lid);$('#holdT').style.pointerEvents=S.lid?'auto':'none';const cut=Scene.cutOn;$('#cut').style.display=cut?'':'none';$('#front').style.display=cut?'none':'';
+  $('#lcd').textContent=L.t('st_'+(st==='scanning'?'scan':st));$('#lcd').style.opacity=on?1:.2;
+  $('#lRdy').setAttribute('fill',st==='idle'?'#2f9e44':st==='warm'?'#f59f00':st==='scanning'?'#1c7ed6':'#9aa');$('#lLid').setAttribute('fill',S.lid?'#e03131':'#2f9e44');
+  const h=holderS();$('#cutV').style.display=h&&!S.lid?'':'none';
+  const sc=st==='scanning';$('#beams').parentNode.classList.toggle('go',sc);const ex=exCol(),em=h&&h!=='REF'?Opt.col(Opt.M[h][0]):'#888';
+  const op=Safe.beamOpen()?0:(sc?1:.12);['bEx','bEx2'].forEach(i=>{$('#'+i).setAttribute('stroke',ex);$('#'+i).style.opacity=sc?1:.12});['bEm','bEm2'].forEach(i=>{$('#'+i).setAttribute('stroke',em);$('#'+i).style.opacity=sc&&h&&h!=='REF'?1:sc?.35:.12});
+  $('#cLamp').textContent=L.t('lang')==='lang'?'':(S.lang==='ru'?'Источник':'Көз');$('#cMx').textContent=S.lang==='ru'?'Монохр. возб.':'Қозд. монохр.';$('#cSm').textContent=S.lang==='ru'?'Образец (90°)':'Үлгі (90°)';$('#cMe').textContent=S.lang==='ru'?'Монохр. рег.':'Тірк. монохр.';$('#cDet').textContent=S.lang==='ru'?'ФЭУ → ПК':'ФЭК → ПК';
+  $('#tCab').textContent=L.t('cab');$('#tPlac').textContent=L.t('safe');$('#tC1').textContent='';$('#tPc').textContent=L.t('c_pc');$('#tJr').textContent=L.t('pn');$('#tRk').textContent=L.t('rack');$('#tBx').textContent=L.t('cont');$('#tPw').textContent=L.t('pw');
+  $('#thT').textContent=S.tr?'22.4 °C':'°C';$('#mT1').textContent=L.t('st_'+(st==='scanning'?'scan':st));$('#mT2').textContent=h?h:'—';$('#mBar').setAttribute('width',cur&&sc?136*Math.min(1,(cur.l-cur.p.s)/(cur.p.e-cur.p.s)):0)}};
+Scene.cutOn=false;
+Smp.info=k=>{const c=$('#card');c.innerHTML='<b>'+(k==='REF'?'REF':L.t('sample')+' '+k)+'</b>: '+(k==='REF'?L.t('inf_ref'):L.t('inf_s')+' ')+(k!=='REF'?'<button id="bmic">'+L.t('micro')+'</button>':'');const b=$('#bmic');if(b)b.onclick=()=>Micro.open(k)};
+/* ===== Microscopic visualization ===== */
+const Micro={t:0,k:'A',on:0,open(k){this.k=k;this.on=1;mic.showModal();$('#mnote').textContent=L.t('micro_n');this.loop()},close(){this.on=0;mic.close()},
+ loop(){if(!Micro.on)return;const c=$('#mc'),g=c.getContext('2d'),t=(Micro.t=(Micro.t+1)%500)/500;g.fillStyle='#0c1b2a';g.fillRect(0,0,520,300);
+  g.fillStyle='#cfe9ef';g.font='12px sans-serif';const k=Micro.k;
+  g.fillStyle='#4dabb7';g.beginPath();g.moveTo(40,150);g.lineTo(150,110);g.lineTo(210,130);g.lineTo(100,170);g.closePath();g.fill();g.fillStyle='#2b7b87';g.beginPath();g.moveTo(40,150);g.lineTo(100,170);g.lineTo(100,182);g.lineTo(40,162);g.closePath();g.fill();g.fillStyle='#378f9b';g.beginPath();g.moveTo(100,170);g.lineTo(210,130);g.lineTo(210,142);g.lineTo(100,182);g.closePath();g.fill();
+  g.fillStyle='#cfe9ef';g.fillText('L'+k+' (боковой / lateral)',60,205);g.fillText('d'+k,160,102);g.fillText('t'+k+' (толщина / thickness)',42,226);g.strokeStyle='#f2c230';g.beginPath();g.moveTo(222,130);g.lineTo(222,142);g.stroke();g.fillText('t',226,140);
+  g.fillText('Nanoplatelet (not quantum dot)',40,40);
+  const X=300,yc=60,yv=230;g.strokeStyle='#8fb';g.lineWidth=2;[[yc,'CB'],[yv,'VB']].forEach(a=>{g.beginPath();g.moveTo(X,a[0]);g.lineTo(X+190,a[0]);g.stroke();g.fillText(a[1],X+195,a[0]+4)});g.fillText('Eg',X-24,150);g.beginPath();g.moveTo(X-8,yc);g.lineTo(X-8,yv);g.stroke();
+  const ph=t<.2?0:t<.4?1:t<.6?2:t<.8?3:4;const key=['abs','eh','rel','rec','emi'][ph];g.fillStyle='#ffd43b';g.fillText(L.t(key),X-40,18);
+  let ey=yv,hy=yv;const f=(t%.2)/.2;if(ph===0){ey=yv-f*0}if(ph===1)ey=yc-30+f*0;if(ph>=1&&ph<2.01){ey=ph===1?yc-25:yc}if(ph===2)ey=yc-25+f*25;if(ph===3)ey=yc+f*(yv-yc);if(ph===4)ey=yv;
+  if(ph===0){g.strokeStyle=exCol();g.lineWidth=3;g.beginPath();for(let i=0;i<60;i++){const x=X-130+i*2+f*70,y=yv-f*100+Math.sin(i/2)*5;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  if(ph>=1&&ph<=3){g.fillStyle='#4dabff';g.beginPath();g.arc(X+80,ey,7,0,7);g.fill();g.fillStyle='#fff';g.fillText('e⁻',X+76,ey+4);const hy2=ph===2?yv-f*(ph===2?15:0):yv;g.fillStyle='#ff6b6b';g.beginPath();g.arc(X+110,ph===3?yv:(ph===1?yv+10:yv+10-f*10),7,0,7);g.fill();g.fillStyle='#fff';g.fillText('h⁺',X+105,(ph===3?yv:yv+8)+4)}
+  if(ph===4){const c=k==='REF'?'#fff':Opt.col(Opt.M[k]?Opt.M[k][0]:600);g.strokeStyle=c;g.lineWidth=3;g.beginPath();for(let i=0;i<60;i++){const x=X+95+f*110+i*.8,y=150-f*0+Math.sin(i/2)*5-i*0;i?g.lineTo(X+95+i*1.5+f*40,150+Math.sin(i/2)*5):g.moveTo(X+95,150)}g.stroke();g.fillStyle=c;g.fillText('hν (PL)',X+150,130)}
+  requestAnimationFrame(Micro.loop)}};
+/* ===== Hints ===== */
+const Hint={next(){if(!Safe.ppeOk())return'ppe';if(S.st==='off')return'pw';if(S.st==='warm')return'wait';
+ const h=holderS();for(const t of['REF','A','B','C']){if(savedRun(t))continue;if(h!==t){if(!S.lid&&!h)return'lid';if(h&&S.lid)return'remove';if(h&&!S.lid)return'lid';return'place'}if(S.lid)return'close';if(cur&&cur.s===t&&!cur.saved&&cur.pts.length&&S.st==='idle')return'save';return'run'}return'proc'},
+ give(){S.hint=Math.min(3,S.hint+1);const k=Hint.next();const el=$('#hout');const lv=S.hint;el.innerHTML='<b>'+L.t('hl'+lv)+':</b> '+(lv===1?L.t('h1')[k]:lv===2?L.t('h2')[k]:L.t('h3')[k]);}};
+/* ===== UI ===== */
+const UI={build(){
+ $('#tabs').innerHTML=['t_pc','t_gr','t_jr','t_ca','t_hp'].map((id,i)=>'<button data-t="'+id+'">'+L.t('tp')[i]+'</button>').join('');$$('#tabs button').forEach(b=>b.onclick=()=>UI.tab(b.dataset.t));
+ const P=S.p,sel=(id,vals)=>'<select id="'+id+'">'+vals.map(v=>'<option '+(P[id.slice(1)]==v?'selected':'')+'>'+v+'</option>').join('')+'</select>';
+ $('#t_pc').innerHTML='<div class="scr"><div style="display:flex;justify-content:space-between"><span>'+L.t('state')+': <b id="pcSt"></b></span><span id="pcId"></span></div><div style="font-size:11px;opacity:.7;margin:4px 0">'+L.t('mode_t')+'</div>'+
+  [['p_ex','ex',[350,375,400,450]],['p_s','s',[400,450,500]],['p_e','e',[700,750,800,850]],['p_st','st',[1,2,5]],['p_in','in',[0.5,1,2]]].map(a=>'<label>'+L.t(a[0])+sel('_'+a[1],a[2]).replace('id="_'+a[1]+'"','data-p="'+a[1]+'"')+'</label>').join('')+
+  '<div>'+L.t('sig')+'</div><div class="bar"><i id="sigB"></i></div><div class="bar"><i id="prB"></i></div><div id="bgI"></div>'+
+  '<div class="row"><button class="p" id="bRun">'+L.t('run')+'</button><button id="bStop">'+L.t('stop')+'</button><button id="bSave">'+L.t('save')+'</button></div></div><div class="row"><b>'+L.t('runs')+'</b></div><div id="runL"></div><div class="row"><label><button onclick="$(\'#fi\').click()">'+L.t('imp')+'</button></label><button id="bExp">'+L.t('exp')+'</button><button id="bPrt">'+L.t('prt')+'</button><input id="fi" type="file" accept=".csv,.txt" hidden></div>';
+ $$('[data-p]').forEach(e=>e.onchange=()=>{if(S.st==='scanning'){UI.render();return}S.p[e.dataset.p]=+e.value;Store.save()});
+ $('#bRun').onclick=()=>Meas.start();$('#bStop').onclick=()=>{if(S.st==='scanning')Meas.abort('w_aborted')};$('#bSave').onclick=()=>Meas.save();$('#bExp').onclick=()=>UI.csv();$('#bPrt').onclick=()=>UI.print();$('#fi').onchange=UI.imp;
+ $('#t_gr').innerHTML='<canvas id="gc" style="height:260px"></canvas><div id="glg" style="font-size:12px;margin:3px 0"></div><div id="gro" style="font-family:monospace;font-size:12px"></div><div style="font-size:11px;color:var(--mu)">'+L.t('gh')+'</div><div class="row"><label><input type="radio" name="cm" value="0" '+(S.corr?'':'checked')+'> '+L.t('raw')+'</label><label><input type="radio" name="cm" value="1" '+(S.corr?'checked':'')+'> '+L.t('corr')+'</label></div><div class="row"><span>'+L.t('pickbg')+'</span><select id="bgSel"></select></div><div class="row"><label><input type="checkbox" id="kn" '+(S.norm?'checked':'')+'> '+L.t('norm')+'</label><label><input type="checkbox" id="kh" '+(S.hl?'checked':'')+'> '+L.t('hl')+'</label><button id="kr">'+L.t('rst')+'</button></div><div id="vis" class="row"></div>';
+ $$('[name=cm]').forEach(e=>e.onchange=()=>{S.corr=+e.value;Store.save();Graph.draw()});$('#kn').onchange=e=>{S.norm=+e.target.checked;S.view=null;Graph.draw()};$('#kh').onchange=e=>{S.hl=+e.target.checked;Graph.draw()};$('#kr').onclick=()=>{S.view=null;Graph.draw()};$('#bgSel').onchange=e=>{S.bgSel=e.target.value;Graph.draw()};Graph.init();
+ const F=['fio','grp','date','goal','q','hyp','plan','cond','obs','err','concl'];
+ $('#t_jr').innerHTML=F.map(f=>'<div style="margin:4px 0"><small>'+L.t('j_'+f)+'</small>'+(['fio','grp','date'].includes(f)?'<input type="text" data-j="'+f+'">':'<textarea rows="2" data-j="'+f+'"></textarea>')+'</div>').join('')+'<div style="overflow:auto"><table><thead><tr>'+L.t('cols').map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody id="jt"></tbody></table></div><button id="ar">'+L.t('addrow')+'</button>';
+ $$('[data-j]').forEach(e=>{e.value=S.J[e.dataset.j]||'';e.oninput=()=>{S.J[e.dataset.j]=e.value;Store.save()}});$('#ar').onclick=()=>{S.rows.push(Array(11).fill(''));UI.rows();Store.save()};UI.rows();
+ $('#t_ca').innerHTML='<div id="calcLock"></div><div id="calcBox"><p>'+L.t('calch')+'</p><div class="row"><input type="text" id="cin" placeholder="1240/600"><button id="ceq">=</button></div><div id="cout" style="font-size:18px;font-weight:600"></div><small>Math: sqrt(), pow(), log(), sin()…</small><textarea rows="5" id="cnote" placeholder="…" data-j="calc"></textarea></div>';
+ $('#cnote').value=S.J.calc||'';$('#cnote').oninput=e=>{S.J.calc=e.target.value;Store.save()};
+ const ev=()=>{const s=$('#cin').value.replace(/,/g,'.');if(!/^[0-9+\-*/().\s^eE,a-z]*$/.test(s)||/[a-df-z]{1}(?!qrt|ow|og|in|os|an|bs|xp)/.test(s.replace(/sqrt|pow|log|sin|cos|tan|abs|exp|Math/g,'')))return $('#cout').textContent='?';try{$('#cout').textContent='= '+(+Function('with(Math){return('+s.replace(/\^/g,'**')+')}')()).toPrecision(6)}catch(e){$('#cout').textContent='?'}};$('#ceq').onclick=ev;$('#cin').onkeydown=e=>{if(e.key==='Enter')ev()};
+ $('#t_hp').innerHTML='<p>'+L.t('hpn')+'</p><button class="p" id="hb">'+L.t('hp')+'</button> <button onclick="S.hint=0;$(\'#hout\').textContent=\'\'">0</button><div id="hout" style="margin:10px 0"></div>';$('#hb').onclick=Hint.give;
+ UI.tab(S.tab);UI.render()},
+ tab(id){S.tab=id;$$('.tp').forEach(e=>e.classList.toggle('on',e.id===id));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id==='t_gr')setTimeout(Graph.draw,0);if(id==='t_ca'){const ok=S.runs.some(r=>r.saved&&r.s!=='REF');$('#calcLock').innerHTML=ok?'':'<p style="color:var(--wr)">'+L.t('locked')+'</p>';$('#calcBox').style.display=ok?'':'none'}},
+ rows(){$('#jt').innerHTML=S.rows.map((r,i)=>'<tr>'+r.map((c,j)=>'<td><input data-r="'+i+','+j+'" value="'+c.replace(/"/g,'&quot;')+'"></td>').join('')+'</tr>').join('');$$('[data-r]').forEach(e=>e.oninput=()=>{const[a,b]=e.dataset.r.split(',');S.rows[a][b]=e.value;Store.save()})},
+ prog(){const r=cur;$('#prB').style.width=r&&S.st==='scanning'?100*Math.min(1,(r.l-r.p.s)/(r.p.e-r.p.s))+'%':'0';const last=r&&r.pts.length?r.pts[r.pts.length-1][1]:0;$('#sigB').style.width=100*Math.min(1,last/Opt.Sat)+'%';$('#sigB').style.background=last>=Opt.Sat?'#e03131':'#3cc3cf'},
+ render(){const st=S.st,h=holderS();$('#pcSt').textContent=L.t('st_'+(st==='scanning'?'scan':st));$('#pcId').textContent=L.t('sample')+': '+(h||'—');$('#bgI').textContent=S.runs.some(r=>r.s==='REF'&&r.saved)?L.t('bgy'):L.t('bgn');
+  $$('[data-p]').forEach(e=>{e.value=S.p[e.dataset.p];e.disabled=st==='scanning'});$('#bRun').disabled=st==='scanning';$('#bStop').disabled=st!=='scanning';$('#bSave').disabled=!(cur&&!cur.saved&&!cur.ab&&st!=='scanning'&&cur.pts.length);
+  $('#runL').innerHTML=S.runs.map(r=>'<div class="row" style="font-size:12px;margin:2px 0"><input type="checkbox" data-v="'+r.id+'" '+(S.vis[r.id]?'checked':'')+(r.saved||r===cur?'':' disabled')+'><b style="color:'+(COL[r.s]||COL.IMP)+'">'+r.s+'#'+r.n+'</b> '+(r.saved?'✔':r.ab?'⛔':'…')+' <span style="color:var(--mu)">'+(r.imp?'CSV':r.p.ex+'nm, '+r.p.s+'–'+r.p.e+', '+r.p.st+', '+r.p.in+'s')+'</span>'+(r.cmp?'':' <span style="color:var(--wr)">⚠</span>')+'</div>').join('');
+  $$('[data-v]').forEach(e=>e.onchange=()=>{S.vis[e.dataset.v]=e.checked;Graph.draw()});
+  $('#bgSel').innerHTML=S.runs.filter(r=>r.s==='REF'&&r.saved).map(r=>'<option value="'+r.id+'" '+(+S.bgSel===r.id?'selected':'')+'>REF#'+r.n+'</option>').join('');
+  $('#mode').value=S.mode;const ok=t=>!!savedRun(t);const stp=[['s_ppe',Safe.ppeOk()],['s_pwr',st==='idle'||st==='scanning'||ok('REF')],['s_REF',ok('REF')],['s_A',ok('A')],['s_B',ok('B')],['s_C',ok('C')],['s_proc',S.rows.some(r=>r[6])]];
+  const nx=stp.findIndex(s=>!s[1]);$('#steps').innerHTML=S.mode==='self'?'':stp.map((s,i)=>'<span class="pill '+(s[1]?'ok':i===nx?'on':'')+'">'+L.t(s[0])+'</span>').join('');
+  if(S.mode==='guide'&&!$('#msg').textContent)Msg.raw(L.t('h1')[Hint.next()],'');
+  UI.prog();Scene.render();Graph.draw();Store.save()},
+ csv(){let o='sample,run,excitation_nm,lambda_nm,intensity\n';S.runs.filter(r=>r.saved).forEach(r=>r.pts.forEach(q=>o+=[r.s,r.n,r.p.ex,q[0],q[1].toFixed(1)].join(',')+'\n'));o+='\n#journal\n'+S.rows.map(r=>r.join(';')).join('\n');UI.dl(o,'nanolab_spectra.csv')},
+ dl(t,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=n;a.click()},
+ imp(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const pts=t.split(/\r?\n/).map(l=>l.split(/[,;\t]/).map(Number)).filter(a=>a.length>=2&&isFinite(a[0])&&isFinite(a[1])).map(a=>[a[0],a[1]]);if(!pts.length)return;const r={id:++S.uid,s:'IMP',n:S.runs.filter(x=>x.s==='IMP').length+1,p:{ex:0,s:pts[0][0],e:pts[pts.length-1][0],st:0,in:0},pts,saved:1,ab:0,cmp:1,imp:1};S.runs.push(r);S.vis[r.id]=1;UI.render()})},
+ print(){const J=S.J,F=['fio','grp','date','goal','q','hyp','plan','cond','obs','err','concl'];$('#pr').innerHTML='<h2>NANOLAB — CdTe PL (virtual simulation data)</h2>'+F.map(f=>'<p><b>'+L.t('j_'+f)+':</b> '+(J[f]||'').replace(/</g,'&lt;')+'</p>').join('')+'<table border=1 style="width:100%">'+'<tr>'+L.t('cols').map(c=>'<th>'+c+'</th>').join('')+'</tr>'+S.rows.map(r=>'<tr>'+r.map(c=>'<td>'+c.replace(/</g,'&lt;')+'</td>').join('')+'</tr>').join('')+'</table><p><b>'+L.t('runs')+':</b> '+S.runs.filter(r=>r.saved).map(r=>r.s+'#'+r.n).join(', ')+'</p>';window.print()}};
+/* ===== init ===== */
+Scene.build();
+$$('[data-cam]').forEach(b=>b.onclick=()=>Scene.go(b.dataset.cam));
+$('#mode').onchange=e=>{S.mode=e.target.value;Msg.say('','');UI.render()};
+$('#bLang').onclick=()=>{S.lang=S.lang==='ru'?'kk':'ru';document.documentElement.lang=S.lang==='ru'?'ru':'kk';Msg.say('','');L.apply();Store.save()};
+$('#bNew').onclick=()=>{if(confirm(L.t('newq'))){Store.clear();clearInterval(tm);clearTimeout(bootT);const lg=S.lang;S=fresh();S.lang=lg;cur=null;gcur=null;L.apply()}};
+const cutB=document.createElement('button');cutB.textContent='⎘';cutB.title='cut';cutB.dataset.i='cut';cutB.onclick=()=>{Scene.cutOn=!Scene.cutOn;Scene.render()};$('header').insertBefore(cutB,$('#bNew'));
+cutB.textContent=L.t('cut');cutB.removeAttribute('data-i');const _ap=L.apply;L.apply=function(){_ap();cutB.textContent=L.t('cut')};
+if(S.st==='warm'){S.st='off'}
+cur=S.runs.length?S.runs[S.runs.length-1]:null;if(cur&&!cur.saved&&cur.pts.length&&cur.l<=cur.p.e)cur.ab=1;
+L.apply();Scene.render();window.addEventListener('resize',Graph.draw);
+</script></body></html>
